@@ -32,76 +32,99 @@ func build(k: int) -> void:
 
 
 func _build_low() -> void:
+	# LOW JUMP GATE: low, wide, bright yellow rail -> reads as "jump over".
 	half_w = 1.35
 	half_d = 0.35
 	y_min = 0.0
 	y_max = 0.95
-	var body := MeshFactory.box(Vector3(2.7, 0.55, 0.5), Color("#201925"), 0.15, 0.3, 0.5)
-	body.position = Vector3(0, 0.45, 0)
+	var body := MeshFactory.box(Vector3(2.7, 0.5, 0.5), Tuning.COL_GATE_BODY, 0.25, 0.3, 0.5)
+	body.position = Vector3(0, 0.42, 0)
 	add_child(body)
 	for i in 3:
-		var stripe := MeshFactory.box(Vector3(0.42, 0.56, 0.52), Tuning.COL_ORANGE, 1.4)
-		stripe.position = Vector3(-0.9 + i * 0.9, 0.45, 0)
+		var stripe := MeshFactory.box(Vector3(0.42, 0.5, 0.52), Tuning.COL_GATE_YELLOW, 1.8)
+		stripe.position = Vector3(-0.9 + i * 0.9, 0.42, 0)
 		add_child(stripe)
-	var glow := MeshFactory.box(Vector3(2.8, 0.06, 0.56), Tuning.COL_ORANGE, 2.6)
-	glow.position = Vector3(0, 0.72, 0)
-	add_child(glow)
+	var top := MeshFactory.box(Vector3(2.88, 0.11, 0.64), Tuning.COL_GATE_YELLOW, 3.4)
+	top.position = Vector3(0, 0.74, 0)
+	add_child(top)
+	for side in [-1.0, 1.0]:
+		var foot := MeshFactory.box(Vector3(0.22, 0.2, 0.7), Tuning.COL_GATE_YELLOW, 1.2)
+		foot.position = Vector3(side * 1.3, 0.1, 0)
+		add_child(foot)
 
 
 func _build_overhead() -> void:
+	# OVERHEAD SLIDE GATE: hangs high, bright cyan lower lip -> reads as "slide under".
 	half_w = 1.35
 	half_d = 0.4
 	y_min = 1.35
 	y_max = 3.0
-	var bar := MeshFactory.box(Vector3(2.8, 0.7, 0.6), Color("#141822"), 0.12, 0.35, 0.45)
+	var bar := MeshFactory.box(Vector3(2.8, 0.7, 0.6), Tuning.COL_TALL_BODY, 0.22, 0.35, 0.45)
 	bar.position = Vector3(0, 2.0, 0)
 	add_child(bar)
+	var lip := MeshFactory.box(Vector3(2.92, 0.12, 0.68), Tuning.COL_CYAN, 3.4)
+	lip.position = Vector3(0, 1.42, 0)
+	add_child(lip)
 	var neon := MeshFactory.box(Vector3(2.9, 0.08, 0.64), Tuning.COL_CYAN, 2.4)
-	neon.position = Vector3(0, 1.45, 0)
+	neon.position = Vector3(0, 1.95, 0)
 	add_child(neon)
-	var sign2 := MeshFactory.box(Vector3(1.2, 0.28, 0.1), Tuning.COL_CYAN, 2.0)
-	sign2.position = Vector3(0, 2.0, -0.32)
+	var sign2 := MeshFactory.box(Vector3(1.2, 0.28, 0.1), Tuning.COL_CYAN, 2.4)
+	sign2.position = Vector3(0, 2.25, -0.32)
 	add_child(sign2)
 	for side in [-1.0, 1.0]:
-		var hang := MeshFactory.box(Vector3(0.08, 1.4, 0.08), Color("#3a4150"), 0.4, 0.7, 0.3)
+		var hang := MeshFactory.box(Vector3(0.08, 1.4, 0.08), Color("#4a5365"), 0.5, 0.7, 0.3)
 		hang.position = Vector3(side * 1.3, 3.2, 0)
 		add_child(hang)
 
 
 func _build_block() -> void:
+	# TALL BARRIER: dark slab with red rim strips on every corner and a red top cap.
 	half_w = 1.35
 	half_d = 0.85
 	y_min = 0.0
 	y_max = 2.6
-	var base := MeshFactory.box(Vector3(2.6, 2.3, 1.6), Color("#1b1f2a"), 0.1, 0.35, 0.4)
+	var base := MeshFactory.box(Vector3(2.6, 2.3, 1.6), Tuning.COL_TALL_BODY, 0.22, 0.35, 0.4)
 	base.position = Vector3(0, 1.15, 0)
 	add_child(base)
 	for i in 3:
-		var edge := MeshFactory.box(Vector3(2.62, 0.06, 1.62), Tuning.COL_DANGER, 1.6)
+		var edge := MeshFactory.box(Vector3(2.64, 0.07, 1.64), Tuning.COL_DANGER, 2.0)
 		edge.position = Vector3(0, 0.35 + i * 0.9, 0)
 		add_child(edge)
-	var top := MeshFactory.box(Vector3(2.2, 0.16, 1.2), Tuning.COL_DANGER, 2.2)
-	top.position = Vector3(0, 2.34, 0)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var rim := MeshFactory.box(Vector3(0.09, 2.32, 0.09), Tuning.COL_DANGER, 3.2)
+			rim.position = Vector3(sx * 1.31, 1.15, sz * 0.81)
+			add_child(rim)
+	var top := MeshFactory.box(Vector3(2.74, 0.16, 1.74), Tuning.COL_DANGER, 2.8)
+	top.position = Vector3(0, 2.36, 0)
 	add_child(top)
 
 
 func _build_train() -> void:
+	# LONG TRAIN: tall red-rimmed wall; cyan windows say "solid, not a gap".
 	half_w = 1.45
 	half_d = 5.5
 	y_min = 0.0
 	y_max = 3.2
-	var body := MeshFactory.box(Vector3(2.8, 2.4, 11.0), Color("#161b26"), 0.08, 0.4, 0.35)
+	var body := MeshFactory.box(Vector3(2.8, 2.4, 11.0), Tuning.COL_TALL_BODY, 0.18, 0.4, 0.4)
 	body.position = Vector3(0, 1.7, 0)
 	add_child(body)
-	var roof := MeshFactory.box(Vector3(2.86, 0.2, 11.05), Color("#0d1018"), 0.05, 0.5, 0.4)
+	var roof := MeshFactory.box(Vector3(2.9, 0.2, 11.05), Tuning.COL_DANGER, 0.6, 0.5, 0.4)
 	roof.position = Vector3(0, 2.98, 0)
 	add_child(roof)
+	for side in [-1.0, 1.0]:
+		var skirt := MeshFactory.box(Vector3(0.10, 0.22, 11.02), Tuning.COL_DANGER, 2.8)
+		skirt.position = Vector3(side * 1.42, 0.62, 0)
+		add_child(skirt)
+		var top_rim := MeshFactory.box(Vector3(0.10, 0.14, 11.02), Tuning.COL_DANGER, 2.8)
+		top_rim.position = Vector3(side * 1.42, 2.82, 0)
+		add_child(top_rim)
 	for i in 5:
-		var w := MeshFactory.box(Vector3(2.84, 0.5, 1.1), Tuning.COL_CYAN, 1.5, 0.2, 0.2)
+		var w := MeshFactory.box(Vector3(2.84, 0.5, 1.1), Tuning.COL_CYAN, 1.6, 0.2, 0.2)
 		w.position = Vector3(0, 2.0, -4.0 + i * 2.0)
 		add_child(w)
 	# front warning light so a train reads as a wall from far away
-	var warn := MeshFactory.box(Vector3(2.4, 0.16, 0.1), Tuning.COL_DANGER, 3.0)
+	var warn := MeshFactory.box(Vector3(2.6, 0.2, 0.12), Tuning.COL_DANGER, 3.4)
 	warn.position = Vector3(0, 2.7, -5.52)
 	add_child(warn)
 

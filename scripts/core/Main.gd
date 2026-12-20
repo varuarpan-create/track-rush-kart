@@ -114,15 +114,19 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.name = "Env"
 	var env := Environment.new()
+	# Background, ambient and exponential fog all come from Tuning so the far track
+	# fades into dark slate / amber atmosphere instead of a black void.
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.016, 0.019, 0.035)
+	env.background_color = Tuning.ENV_BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.30, 0.36, 0.55)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Tuning.AMBIENT_COLOR
+	env.ambient_light_energy = Tuning.AMBIENT_ENERGY
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.06, 0.08, 0.16)
-	env.fog_light_energy = 0.6
-	env.fog_density = 0.011
+	env.fog_light_color = Tuning.FOG_LIGHT_COLOR
+	env.fog_light_energy = Tuning.FOG_LIGHT_ENERGY
+	env.fog_density = Tuning.FOG_DENSITY
+	env.fog_sun_scatter = Tuning.FOG_SUN_SCATTER
+	env.fog_aerial_perspective = Tuning.FOG_AERIAL_PERSPECTIVE
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	world.add_child(we)
@@ -140,7 +144,7 @@ func _build_environment() -> void:
 func _build_ui() -> void:
 	ui = Control.new()
 	ui.name = "UI"
-	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(ui)
@@ -182,7 +186,7 @@ func _build_ui() -> void:
 
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
-	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(fade)
 	ui.move_child(fade, 0)
@@ -204,7 +208,7 @@ func _make_vignette() -> TextureRect:
 	tr.texture = tex
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.modulate.a = 0.0
 	return tr

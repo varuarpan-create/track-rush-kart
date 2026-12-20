@@ -58,9 +58,9 @@ func _make_road_chunk(index: int) -> Node3D:
 	chunk.name = "Road_%d" % index
 	var chunk_len := Tuning.ROAD_CHUNK_LEN
 
-	# track surface
+	# track surface (a little lighter than the fog floor so lanes read at speed)
 	var floor_mesh := MeshFactory.box(Vector3(Tuning.ROAD_HALF_W * 2.0, Tuning.ROAD_FLOOR_H, chunk_len),
-		Color("#0c0f17"), 0.02, 0.25, 0.75)
+		Color("#141926"), 0.04, 0.2, 0.8)
 	floor_mesh.position = Vector3(0, -Tuning.ROAD_FLOOR_H * 0.5, -chunk_len * 0.5)
 	chunk.add_child(floor_mesh)
 
@@ -72,13 +72,13 @@ func _make_road_chunk(index: int) -> Node3D:
 
 	# lane dividers at the midpoint between lane centres
 	for lx in [-Tuning.LANE_DIVIDER_X, Tuning.LANE_DIVIDER_X]:
-		var div := MeshFactory.box(Vector3(0.06, 0.02, chunk_len), Color(0.45, 0.5, 0.62), 0.35)
+		var div := MeshFactory.box(Vector3(0.07, 0.03, chunk_len), Color(0.58, 0.64, 0.78), 0.55)
 		div.position = Vector3(lx, 0.02, -chunk_len * 0.5)
 		chunk.add_child(div)
 
 	# outer walls with neon strips
 	for side in [-1.0, 1.0]:
-		var wall := MeshFactory.box(Vector3(0.6, 3.0, chunk_len), Color("#12151f"), 0.05, 0.2, 0.9)
+		var wall := MeshFactory.box(Vector3(0.6, 3.0, chunk_len), Color("#1b2130"), 0.08, 0.2, 0.9)
 		wall.position = Vector3(side * Tuning.WALL_X, 1.4, -chunk_len * 0.5)
 		chunk.add_child(wall)
 		var strip := MeshFactory.box(Vector3(0.1, 0.14, chunk_len), Tuning.COL_ORANGE, 1.6)
@@ -330,7 +330,6 @@ func _check_collisions(kart: PlayerKart) -> void:
 			var p := _rng.randi_range(0, 3)
 			kart.grant_power(p)
 			power_picked.emit(p)
-			GameState.toast_msg(Catalog.power_name(p))
 
 
 func set_shadows(on: bool) -> void:

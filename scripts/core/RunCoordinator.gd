@@ -38,6 +38,7 @@ var _was_jumping: bool = false
 var _auto_timer: float = 0.0
 var _auto_target_lane: int = -1
 var _rebased_at: float = 0.0
+var _last_mult: float = 1.0
 
 
 func setup(refs: Dictionary) -> void:
@@ -111,6 +112,7 @@ func on_state_changed(_prev: int, now: int) -> void:
 			_auto_timer = 0.0
 			_auto_target_lane = -1
 			_rebased_at = 0.0
+			_last_mult = 1.0
 			_countdown_left = Tuning.COUNTDOWN_TIME
 			countdown.begin()
 			swipe.set_enabled(false)
@@ -125,8 +127,10 @@ func on_state_changed(_prev: int, now: int) -> void:
 			swipe.set_enabled(false)
 			countdown.finish()
 			pause_card.visible = false
+			hud.clear_callouts()
 		GameState.State.SUMMARY:
 			pause_card.visible = false
+			hud.on_run_end()
 			hud.visible = false
 			summary.visible = true
 			player.visible = true
@@ -144,6 +148,7 @@ func _show_screen(screen: Control) -> void:
 func _end_run_visuals() -> void:
 	pause_card.visible = false
 	summary.visible = false
+	hud.on_run_end()
 	hud.visible = false
 	countdown.visible = false
 	speed_fx.modulate.a = 0.0
@@ -197,7 +202,12 @@ func _tick_running(delta: float) -> void:
 
 	var heat := clampf((GameState.speed_current - Tuning.SPEED_START) /
 		maxf(1.0, Tuning.SPEED_MAX - Tuning.SPEED_START), 0.0, 1.0)
-	cam.tick(delta, heat)
+	# multiplier climbs (near misses, overtakes, boosts) pair with camera juice
+	var mult := GameState.multiplier
+	if mult > _last_mult + 0.001:
+		cam.multiplier_kick()
+	_last_mult = mult
+	cam.tick(delta, heat, mult)
 	hud.tick_hud(player, chaser.gap, delta)
 	AudioSys.set_intensity(heat)
 
@@ -259,6 +269,8 @@ func on_power_gained(power: int) -> void:
 
 func on_power_picked(power: int) -> void:
 	hud.show_power(power, player.power_timer)
+	# EMP SHOCKWAVE and friends go to the HUD callout banner, never the score block
+	hud.show_callout(Catalog.power_name(power))
 
 
 # ------------------------------------------------------------------ autopilot

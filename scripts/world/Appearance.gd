@@ -86,6 +86,24 @@ static func build_kart(app: Dictionary, with_rider: bool = true, with_trail: boo
 	return root
 
 
+# ------------------------------------------------------------- ground marker
+## Grounded shadow + accent ring. Built as a separate node so PlayerKart and Rival can
+## keep it on the road while the kart bobs or jumps:
+##     fx.position.y = -kart_y   (children sit at Tuning.GROUND_MARKER_Y)
+static func build_ground_marker(accent: Color, radius: float = 1.15, ring_width: float = 0.1) -> Node3D:
+	var fx := Node3D.new()
+	fx.name = "GroundFx"
+	var blob := MeshFactory.ground_shadow(radius * 2.1, radius * 3.3, 0.5)
+	blob.name = "Shadow"
+	blob.position = Vector3(0, Tuning.GROUND_MARKER_Y, 0.15)
+	fx.add_child(blob)
+	var ring := MeshFactory.ground_ring(radius, radius + ring_width, accent, 2.2)
+	ring.name = "Ring"
+	ring.position = Vector3(0, Tuning.GROUND_MARKER_Y + 0.005, 0)
+	fx.add_child(ring)
+	return fx
+
+
 # -------------------------------------------------------------------- rider
 static func _build_rider(root: Node3D, outfit: Dictionary, character: Dictionary) -> void:
 	var rider := Node3D.new()

@@ -1,6 +1,10 @@
 class_name MainMenuScreen
 extends Control
-## Title screen. Opaque, fast, one tap to play.
+## Title screen. Fast, one tap to play.
+##
+## v1.1.0 contrast fix: the night backdrop is now translucent so the showcase kart
+## orbits behind the menu, and a soft dark vertical scrim sits between that 3D preview
+## and the title / stats / buttons. A bright cyan kart can never wash out the text.
 
 signal play_pressed
 signal locker_pressed
@@ -11,17 +15,19 @@ var _dist_label: Label
 var _coins_label: Label
 var _runs_label: Label
 var _content: Control
+var _scrim: TextureRect
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	refresh()
 
 
 func _build() -> void:
-	add_child(UI.gradient_rect(Color("#0a0e1a"), Color("#1c1024")))
+	# translucent night backdrop: the showcase kart orbits behind the menu
+	add_child(UI.gradient_rect(Color(0.035, 0.045, 0.085, 0.74), Color(0.055, 0.03, 0.07, 0.86)))
 
 	var glow := UI.radial_glow(Tuning.COL_ORANGE)
 	glow.anchor_left = 0.5
@@ -47,8 +53,13 @@ func _build() -> void:
 	glow2.modulate.a = 0.18
 	add_child(glow2)
 
+	# soft dark vertical scrim behind TRACK RUSH KART / stats / buttons
+	_scrim = UI.scrim(0.10, 0.68, 0.94, 0.36)
+	_scrim.name = "MenuScrim"
+	add_child(_scrim)
+
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 42)
 	margin.add_theme_constant_override("margin_right", 42)
 	margin.add_theme_constant_override("margin_top", 56)
@@ -63,7 +74,7 @@ func _build() -> void:
 	var top := UI.hbox(10)
 	top.alignment = BoxContainer.ALIGNMENT_END
 	_content.add_child(top)
-	var coin_panel := UI.panel(0.8, 20, Color(1, 0.82, 0.25, 0.35))
+	var coin_panel := UI.panel(0.86, 20, Color(1, 0.82, 0.25, 0.35))
 	coin_panel.custom_minimum_size = Vector2(170, 58)
 	var cbox := UI.hbox(8, true)
 	var coin_icon := UI.label("$", 28, Tuning.COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -86,7 +97,7 @@ func _build() -> void:
 	_content.add_child(UI.spacer(24))
 
 	# stats card
-	var card := UI.panel(0.78, 24, Color(1, 1, 1, 0.12))
+	var card := UI.panel(0.84, 24, Color(1, 1, 1, 0.12))
 	_content.add_child(card)
 	var cstats := UI.vbox(6)
 	card.add_child(cstats)
@@ -139,6 +150,11 @@ func refresh() -> void:
 		int(SaveManager.data["profile"]["total_runs"]),
 		int(SaveManager.data["profile"]["total_distance"]),
 	]
+
+
+## The scrim node (used by the headless contrast test).
+func scrim_node() -> TextureRect:
+	return _scrim
 
 
 func _fmt(v: int) -> String:

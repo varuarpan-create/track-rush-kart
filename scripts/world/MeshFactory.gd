@@ -164,6 +164,43 @@ static func rounded_box(size: Vector3, color: Color, emission: float = 0.0) -> M
 	return box(size, color, emission, 0.25, 0.45)
 
 
+## Unshaded, cached material for flat decals (ground shadows). Ignores scene lighting
+## so a shadow stays dark and readable even in bright fog or under a boost flash.
+static func flat_mat(color: Color, alpha: float = 1.0) -> StandardMaterial3D:
+	var key := "flat|%s|%.2f" % [color.to_html(), alpha]
+	if _m_mat_cache.has(key):
+		return _m_mat_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color.r, color.g, color.b, alpha)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if alpha < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	_m_mat_cache[key] = m
+	return m
+
+
+## Flat soft blob shadow lying on the road (rotation -90 on X faces up).
+static func ground_shadow(w: float, d: float, alpha: float = 0.5) -> MeshInstance3D:
+	var key := "gshadow|%.2f|%.2f|%.2f" % [w, d, alpha]
+	var mesh: QuadMesh = _m_mesh_cache.get(key)
+	if mesh == null:
+		mesh = QuadMesh.new()
+		mesh.size = Vector2(w, d)
+		mesh.material = flat_mat(Color(0, 0, 0), alpha)
+		_m_mesh_cache[key] = mesh
+	var mi := _instance(mesh, false)
+	mi.rotation_degrees.x = -90.0
+	return mi
+
+
+## Flat emissive ring lying on the road (torus in the XZ plane, no shadow cast).
+static func ground_ring(inner: float, outer: float, color: Color, emission: float = 2.2) -> MeshInstance3D:
+	var mi := torus(inner, outer, color, emission)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 static func _instance(mesh: Mesh, cast_shadow: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

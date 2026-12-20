@@ -58,6 +58,7 @@ var _ramp_launch: bool = false
 var model: Node3D
 var shield_mesh: MeshInstance3D
 var nitro_fx: Node3D
+var ground_fx: Node3D          # shadow + ring that stay on the road while jumping
 
 var _roll: float = 0.0
 var _bob: float = 0.0
@@ -81,7 +82,24 @@ func setup(app: Dictionary) -> void:
 	if shield_mesh:
 		shield_mesh.visible = false
 		shield_mesh.scale = Vector3.ONE
+	_setup_ground_fx(app)
 	reset_for_run()
+
+
+## Grounded shadow + accent ring, rebuilt per appearance (the ring takes the kart accent).
+func _setup_ground_fx(app: Dictionary) -> void:
+	if ground_fx != null and is_instance_valid(ground_fx):
+		if ground_fx.get_parent() == self:
+			remove_child(ground_fx)
+		ground_fx.queue_free()
+		ground_fx = null
+	var kp: Dictionary = app.get("kart", {})
+	var pal: Dictionary = kp.get("palette", {})
+	var accent: Color = pal.get("accent", Tuning.COL_CYAN)
+	ground_fx = Appearance.build_ground_marker(accent, 1.15, 0.12)
+	add_child(ground_fx)
+	if model != null and is_instance_valid(model):
+		move_child(ground_fx, model.get_index())
 
 
 ## One shield bubble, reused across runs (never stacks duplicates on re-setup).
@@ -143,6 +161,9 @@ func reset_for_run() -> void:
 	if shield_mesh:
 		shield_mesh.visible = false
 		shield_mesh.scale = Vector3.ONE
+	if ground_fx:
+		ground_fx.visible = true
+		ground_fx.scale = Vector3.ONE
 
 
 # ------------------------------------------------------------------- gestures
@@ -395,6 +416,11 @@ func tick(delta: float) -> void:
 
 
 func _animate(delta: float) -> void:
+	# keep the shadow and ring on the road: cancel the jump height and shrink a little
+	if ground_fx:
+		ground_fx.position.y = -y
+		var shrink := lerpf(1.0, 0.72, clampf(y / 2.6, 0.0, 1.0))
+		ground_fx.scale = Vector3(shrink, 1.0, shrink)
 	if model == null:
 		return
 	_bob += delta

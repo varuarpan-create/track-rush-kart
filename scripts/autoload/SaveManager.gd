@@ -13,7 +13,7 @@ const SAVE_TMP := "user://track_rush_kart_save.tmp"
 const SAVE_BAK := "user://track_rush_kart_save.bak.json"
 const SAVE_TMP_NAME := "track_rush_kart_save.tmp"
 const SAVE_MAIN_NAME := "track_rush_kart_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const OLDEST_SUPPORTED_VERSION := 1
 const SENSITIVITY_MIN := 0.6
 const SENSITIVITY_MAX := 1.6
@@ -44,6 +44,7 @@ func default_data() -> Dictionary:
 			"total_distance": 0.0,
 			"total_coins": 0,
 			"best_coin_run": 0,
+			"best_near_miss_run": 0,
 		},
 		"wardrobe": {
 			"unlocked": Catalog.unlocked_at_start(),
@@ -166,6 +167,7 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	p["total_distance"] = maxf(0.0, float(p["total_distance"]))
 	p["total_coins"] = maxi(0, int(p["total_coins"]))
 	p["best_coin_run"] = maxi(0, int(p["best_coin_run"]))
+	p["best_near_miss_run"] = maxi(0, int(p["best_near_miss_run"]))
 
 	var s: Dictionary = d["settings"]
 	for key in ["music", "sfx", "haptics", "shadows", "drift_camera"]:
@@ -395,6 +397,59 @@ func unlocked_list() -> Array:
 	return data["wardrobe"]["unlocked"]
 
 
+## Compact "what can I get next" readout for the summary screen, computed from the
+## Catalog + the saved profile: the locked coins item closest to being affordable
+## (gap = price - coins), or the nearest achievement goal when every coin item is owned.
+## Returns {} when the whole wardrobe is unlocked.
+func next_unlock() -> Dictionary:
+	var have := coins()
+	var best_coins: Dictionary = {}
+	var best_gap := 0x7fffffff
+	for id in Catalog.items:
+		if is_unlocked(String(id)):
+			continue
+		var item: Dictionary = Catalog.items[id]
+		var u: Dictionary = item["unlock"]
+		if String(u.get("type", "")) != "coins":
+			continue
+		var price := int(u.get("price", 0))
+		var gap := maxi(0, price - have)
+		if gap < best_gap:
+			best_gap = gap
+			best_coins = {
+				"kind": "coins",
+				"id": String(id),
+				"name": String(item["name"]),
+				"price": price,
+				"gap": gap,
+			}
+	if not best_coins.is_empty():
+		return best_coins
+	var best_ach: Dictionary = {}
+	var best_remain := INF
+	for id in Catalog.items:
+		if is_unlocked(String(id)):
+			continue
+		var item: Dictionary = Catalog.items[id]
+		var u: Dictionary = item["unlock"]
+		if String(u.get("type", "")) != "achievement":
+			continue
+		var prog: Dictionary = achievement_progress(item)
+		var remain := maxf(0.0, float(prog["target"]) - float(prog["current"]))
+		if remain < best_remain:
+			best_remain = remain
+			best_ach = {
+				"kind": "achievement",
+				"id": String(id),
+				"name": String(item["name"]),
+				"gap": 0,
+				"current": float(prog["current"]),
+				"target": float(prog["target"]),
+				"label": String(u.get("label", "ACHIEVEMENT")),
+			}
+	return best_ach
+
+
 ## Achievement progress: returns {current, target, done} for an item's unlock goal.
 func achievement_progress(item: Dictionary) -> Dictionary:
 	var u: Dictionary = item.get("unlock", {})
@@ -457,6 +512,7 @@ func record_run(score: int, distance: float, coins_earned: int, near_misses: int
 	p["total_runs"] = int(p["total_runs"]) + 1
 	p["total_distance"] = float(p["total_distance"]) + distance
 	p["best_coin_run"] = maxi(int(p["best_coin_run"]), coins_earned)
+	p["best_near_miss_run"] = maxi(int(p["best_near_miss_run"]), near_misses)
 	data["meta"]["playtime_sec"] = float(data["meta"]["playtime_sec"]) + time_sec
 	data["stats"]["near_misses"] = int(data["stats"]["near_misses"]) + near_misses
 	data["stats"]["overtakes"] = int(data["stats"]["overtakes"]) + overtakes
@@ -475,6 +531,8 @@ func record_run(score: int, distance: float, coins_earned: int, near_misses: int
 		"best_distance": float(p["best_distance"]),
 		"coins_earned": coins_earned,
 		"total_coins": int(p["coins"]),
+		"near_misses": near_misses,
+		"best_near_misses": int(p["best_near_miss_run"]),
 		"new_unlocks": new_items,
 	}
 

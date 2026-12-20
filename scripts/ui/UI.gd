@@ -98,6 +98,59 @@ static func panel_node(alpha: float = 0.55, radius: int = 20,
 	return p
 
 
+## Small dark pill used behind the countdown and behind transient callouts.
+## Never eats touches: mouse_filter is IGNORE here and on every child label.
+static func pill(alpha: float = 0.62, radius: int = 24,
+		border_color: Color = Color(1, 1, 1, 0.12), bg: Color = Tuning.COL_PANEL) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := style(alpha, radius, border_color, 2, bg)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+## Soft dark vertical scrim: light at the top, darkest behind the mid/bottom content.
+## Sits between a 3D preview and the text so a bright kart can never wash out a title.
+static func scrim(top_alpha: float = 0.05, mid_alpha: float = 0.64, bottom_alpha: float = 0.92,
+		mid_offset: float = 0.38) -> TextureRect:
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, clampf(mid_offset, 0.05, 0.95), 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.015, 0.02, 0.04, top_alpha),
+		Color(0.015, 0.02, 0.04, mid_alpha),
+		Color(0.01, 0.012, 0.025, bottom_alpha),
+	])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_LINEAR
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	tex.width = 8
+	tex.height = 256
+	var tr := TextureRect.new()
+	tr.name = "Scrim"
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+## Force a control and every Control below it to ignore the mouse / touch.
+static func ignore_mouse(node: Control) -> void:
+	if node == null:
+		return
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		if child is Control:
+			ignore_mouse(child as Control)
+
+
 static func hbox(sep: int = 12, align_center: bool = false) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", sep)
@@ -167,7 +220,7 @@ static func gradient_rect(top: Color, bottom: Color) -> TextureRect:
 	tr.texture = tex
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tr
 

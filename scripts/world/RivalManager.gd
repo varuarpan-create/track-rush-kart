@@ -40,12 +40,12 @@ func tick(delta: float, kart: PlayerKart, player_speed: float, emp: bool) -> voi
 		if not r.active:
 			continue
 		var was_telegraphing := r.is_telegraphing()
+		var before := signf(r.position.z - kart.position.z)
 		r.tick(delta, kart, player_speed, emp)
+		var after := signf(r.position.z - kart.position.z)
 		if r.is_telegraphing() and not was_telegraphing and not emp:
 			_telegraph_beep(r, kart)
 
-		var before := signf(r.position.z - kart.position.z)
-		var after := signf(r.position.z - kart.position.z)
 		# player overtook the rival: rival was ahead (r.z < kart.z => before = -1) and is now behind
 		if before < 0.0 and after >= 0.0:
 			if absf(r.position.x - kart.position.x) < Tuning.LANE_X + 1.2:

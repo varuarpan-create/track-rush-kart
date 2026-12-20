@@ -13,7 +13,7 @@ var _confirm: ConfirmationDialog
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
@@ -22,11 +22,11 @@ func _ready() -> void:
 func _build() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.02, 0.025, 0.045, 0.96)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
 	var v := UI.vbox(12)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 40
 	v.offset_right = -40
 	v.offset_top = 56
@@ -109,7 +109,7 @@ func _toggle_row(key: String, label: String, sub: String) -> Control:
 	row.custom_minimum_size = Vector2(640, 88)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.add_child(h)
 
 	var v := VBoxContainer.new()

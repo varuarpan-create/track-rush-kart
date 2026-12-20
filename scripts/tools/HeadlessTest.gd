@@ -5,9 +5,13 @@ extends Node
 ##   godot --headless --path . --quit-after 4000 -- --autotest
 ##
 ## Covers: Catalog integrity, ObjectPool acquire/release balance + entity recycling,
-## save schema versioning / corruption fallback / atomic round-trip, locker rules,
-## clean Main initialization, input buffer + ramp forgiveness, and the full loop
-## (menu -> countdown -> run -> crash -> summary -> retry -> drone catch).
+## save schema versioning / corruption fallback / atomic round-trip / force-close
+## reload, locker rules, clean Main initialization, input buffer + ramp forgiveness,
+## the full loop (menu -> countdown -> run -> crash -> summary -> retry -> drone catch),
+## plus the v1.1.0 guardrails: project.godot / Main.tscn / export_presets.cfg
+## consistency, HUD + countdown + callout safe zones, menu scrim contrast, fog and
+## silhouette readability, rival telegraph / rubber-band fairness, camera multiplier
+## juice, grounded shadow/ring markers and the summary NEXT UNLOCK readout.
 ## Quits with a non-zero code on the first failed assertion.
 ## Not part of the game: never triggered on device.
 
@@ -54,11 +58,18 @@ func _drive() -> void:
 	_check(AudioMix.BUS_MUSIC == "Music" and AudioServer.get_bus_index(AudioMix.BUS_MUSIC) >= 0
 		and AudioServer.get_bus_index(AudioMix.BUS_SFX) >= 0, "audio buses exist")
 
+	# ------------------------------------------------- v1.1.0 guardrails (static)
+	_test_release_config()
+	_test_menu_contrast()
+	_test_fog_and_readability()
+	_test_rival_rules()
+
 	# ---------------------------------------------------------- catalog + pools
 	_test_catalog()
 	_test_pool()
 	_test_player_feel()
 	_test_save_schema()
+	_test_record_run_roundtrip()
 
 	# ---------------------------------------------------------- locker + purchase
 	SaveManager.reset_all()
@@ -86,6 +97,7 @@ func _drive() -> void:
 	_main.start_run()
 	await get_tree().create_timer(0.4).timeout
 	_check(GameState.state == GameState.State.COUNTDOWN, "countdown state")
+	await _test_hud_layout()
 	await get_tree().create_timer(3.4).timeout
 	_check(GameState.state == GameState.State.RUNNING, "run started")
 	var d0 := GameState.run_distance
@@ -96,6 +108,13 @@ func _drive() -> void:
 	# pools only ever recycle: world node count must stay bounded
 	_check(_main.track.get_child_count() < 220, "bounded world node count")
 	_check(_track_pools_consistent(), "live pooled objects match pool live counts")
+
+	# camera multiplier juice + callout banner -> cleared on run end
+	_test_camera_juice()
+	_main.hud.show_callout("EMP SHOCKWAVE")
+	await get_tree().process_frame
+	_check(_main.hud.has_callout() and _main.hud.callout_text() == "EMP SHOCKWAVE",
+		"power callout uses the banner slot")
 
 	# pause / resume
 	_main.toggle_pause()
@@ -111,6 +130,29 @@ func _drive() -> void:
 	_check(GameState.state == GameState.State.SUMMARY, "summary shown")
 	_check(int(GameState.last_summary.get("score", 0)) > 0, "summary has score")
 	_check(SaveManager.best_score() > 0, "high score persisted")
+	_check(_main.summary._badge_pill.visible and _main.summary._new_badge.visible,
+		"summary: NEW BEST pill shows on a new best")
+	_check(_main.summary._unlock_gap.text.begins_with("NEXT UNLOCK: ")
+		or _main.summary._unlock_gap.text == "ALL WARDROBE ITEMS UNLOCKED",
+		"summary: NEXT UNLOCK readout is filled")
+	_check(_main.summary._unlock_gap.text.contains("COINS TO GO")
+		or _main.summary._unlock_gap.text.contains("READY")
+		or _main.summary._unlock_gap.text == "ALL WARDROBE ITEMS UNLOCKED",
+		"summary: NEXT UNLOCK readout shows the coin gap")
+	_check(not _main.hud.has_callout(), "callouts cleared when the run ends")
+	# force-close simulation: a fresh launch reloads everything from disk
+	var best_before := SaveManager.best_score()
+	var dist_before := SaveManager.best_distance()
+	var coins_before := SaveManager.coins()
+	var nm_before := int(SaveManager.stats()["near_misses"])
+	SaveManager.load_save()
+	_check(SaveManager.best_score() == best_before and best_before > 0,
+		"force-close: BEST SCORE survives relaunch")
+	_check(absf(SaveManager.best_distance() - dist_before) < 0.01 and dist_before > 0.0,
+		"force-close: DISTANCE survives relaunch")
+	_check(SaveManager.coins() == coins_before, "force-close: COINS survive relaunch")
+	_check(int(SaveManager.stats()["near_misses"]) == nm_before,
+		"force-close: NEAR MISS survives relaunch")
 
 	_main.start_run()
 	await get_tree().create_timer(0.4).timeout
@@ -369,6 +411,311 @@ func _test_save_schema() -> void:
 	SaveManager.load_save()
 	_check(int(SaveManager.data["version"]) == SaveManager.SAVE_VERSION and SaveManager.coins() == 0,
 		"save: newer schema version falls back to defaults")
+	SaveManager.reset_all()
+
+
+# ------------------------------------------------- v1.1.0 release + UX checks
+func _read_res(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var txt := f.get_as_text()
+	f.close()
+	return txt
+
+
+func _test_release_config() -> void:
+	var project := _read_res("res://project.godot")
+	_check(not project.is_empty(), "release: project.godot readable")
+	_check(Tuning.VERSION == "1.1.0", "release: Tuning.VERSION is 1.1.0")
+	_check(project.contains("config/version=\"1.1.0\""), "release: project.godot version matches Tuning")
+	_check(project.contains("run/main_scene=\"res://Main.tscn\""), "release: main scene is res://Main.tscn")
+	_check(project.contains("window/size/viewport_width=720")
+		and project.contains("window/size/viewport_height=1280"), "release: design resolution 720x1280")
+	_check(project.contains("window/handheld/orientation=1"), "release: portrait orientation")
+	_check(project.contains("window/stretch/mode=\"canvas_items\"")
+		and project.contains("window/stretch/aspect=\"expand\""), "release: canvas_items + expand stretch")
+	_check(project.contains("renderer/rendering_method=\"gl_compatibility\"")
+		and project.contains("renderer/rendering_method.mobile=\"gl_compatibility\""),
+		"release: GL Compatibility renderer")
+	_check(project.contains("textures/vram_compression/import_etc2_astc=true"),
+		"release: ETC2/ASTC import enabled for Android")
+	var order := [
+		"Catalog=\"*res://scripts/autoload/Catalog.gd\"",
+		"SaveManager=\"*res://scripts/autoload/SaveManager.gd\"",
+		"GameState=\"*res://scripts/autoload/GameState.gd\"",
+		"AudioSys=\"*res://scripts/autoload/AudioSys.gd\"",
+	]
+	var autoload_ok := true
+	var last_idx := -1
+	for line in order:
+		var idx := project.find(line)
+		if idx < 0 or idx < last_idx:
+			autoload_ok = false
+		last_idx = idx
+	_check(autoload_ok, "release: autoload names, paths and order intact")
+	var scripts_ok := true
+	for path in ["res://scripts/autoload/Catalog.gd", "res://scripts/autoload/SaveManager.gd",
+			"res://scripts/autoload/GameState.gd", "res://scripts/autoload/AudioSys.gd",
+			"res://scripts/core/Main.gd"]:
+		if not FileAccess.file_exists(path):
+			scripts_ok = false
+	_check(scripts_ok, "release: autoload + main scripts exist on disk")
+
+	var scene := _read_res("res://Main.tscn")
+	_check(scene.contains("res://scripts/core/Main.gd")
+		and scene.contains("[node name=\"Main\" type=\"Node\"]"),
+		"release: Main.tscn root + script path intact")
+
+	var preset := _read_res("res://export_presets.cfg")
+	_check(not preset.is_empty(), "release: export_presets.cfg readable")
+	_check(preset.contains("name=\"Android\"") and preset.contains("platform=\"Android\"")
+		and preset.contains("runnable=true"), "release: Android preset is runnable")
+	_check(preset.contains("version/name=\"1.1.0\"") and preset.contains("version/code=2"),
+		"release: APK version 1.1.0 (code 2)")
+	_check(preset.contains("package/unique_name=\"com.trackrush.kart\"")
+		and preset.contains("package/signed=true"), "release: package id + signing flag")
+	_check(preset.contains("export_path=\"build/track-rush-kart.apk\""), "release: APK output path")
+	_check(preset.contains("architectures/arm64-v8a=true")
+		and preset.contains("architectures/armeabi-v7a=true")
+		and preset.contains("architectures/x86=false")
+		and preset.contains("architectures/x86_64=false"), "release: arm64 + armv7 only")
+	_check(preset.contains("permissions/vibrate=true")
+		and preset.contains("permissions/custom_permissions=PackedStringArray()")
+		and not preset.to_lower().contains("internet"), "release: VIBRATE only, no network permission")
+	_check(preset.contains("gradle_build/use_gradle_build=false")
+		and preset.contains("apk_expansion/enable=false"), "release: plain APK, no expansion or gradle surprises")
+
+
+func _test_menu_contrast() -> void:
+	var menu: MainMenuScreen = _main.menu
+	var scrim := menu.scrim_node()
+	_check(scrim != null and scrim.get_parent() == menu,
+		"menu: dark vertical scrim exists behind the title block")
+	var scrim_idx := scrim.get_index()
+	var content_idx := -1
+	for i in menu.get_child_count():
+		if menu.get_child(i) is MarginContainer:
+			content_idx = i
+	_check(content_idx > scrim_idx, "menu: scrim is layered behind the title / stats / buttons")
+	_check(scrim.mouse_filter == Control.MOUSE_FILTER_IGNORE, "menu: scrim ignores touches")
+	var tex := scrim.texture as GradientTexture2D
+	var grad_ok: bool = tex != null and tex.gradient != null \
+		and tex.gradient.get_color(1).a >= 0.5 and tex.gradient.get_color(2).a >= 0.8
+	_check(grad_ok, "menu: scrim is darkest behind the mid/bottom content")
+	_check(menu._content != null and menu._content.visible, "menu: title block content present")
+
+
+func _test_fog_and_readability() -> void:
+	var env_node := _main.get_node_or_null("World/Env") as WorldEnvironment
+	_check(env_node != null and env_node.environment != null,
+		"fog: WorldEnvironment present at World/Env")
+	var env := env_node.environment
+	_check(env.fog_enabled, "fog: enabled")
+	_check(absf(env.fog_density - Tuning.FOG_DENSITY) < 0.00001, "fog: density comes from Tuning")
+	_check(env.fog_light_color.is_equal_approx(Tuning.FOG_LIGHT_COLOR),
+		"fog: slate/amber light colour comes from Tuning")
+	_check(absf(env.fog_sun_scatter - Tuning.FOG_SUN_SCATTER) < 0.0001,
+		"fog: sun scatter comes from Tuning")
+	_check(env.background_color.get_luminance() > 0.02, "fog: background is slate, not pure black")
+	var transmittance := exp(-Tuning.FOG_DENSITY * Tuning.SPAWN_AHEAD)
+	_check(transmittance > 0.2 and transmittance < 0.5,
+		"fog: spawn-limit objects still read through the fog (20-50% transmission)")
+	_check(Tuning.COL_GATE_YELLOW.r > 0.9 and Tuning.COL_GATE_YELLOW.g > 0.7
+		and Tuning.COL_GATE_YELLOW.b < 0.3, "silhouette: low gate is yellow")
+	_check(Tuning.COL_DANGER.r > 0.9 and Tuning.COL_DANGER.g < 0.4,
+		"silhouette: tall barriers use the red rim colour")
+	_check(Tuning.COL_TALL_BODY.get_luminance() > 0.1,
+		"silhouette: tall barrier body is lighter than a black void")
+	# grounded markers: player ring stays on the road even mid-jump
+	var kart: PlayerKart = _main.player
+	_check(kart.ground_fx != null and kart.ground_fx.get_node_or_null("Ring") != null
+		and kart.ground_fx.get_node_or_null("Shadow") != null,
+		"grounded: player shadow + ring built")
+	kart.reset_for_run()
+	kart.jump()
+	for i in 8:
+		kart.tick(0.02)
+	var ring := kart.ground_fx.get_node("Ring") as Node3D
+	var ring_world_y := kart.position.y + kart.ground_fx.position.y + ring.position.y
+	_check(kart.position.y > 0.1
+		and absf(ring_world_y - (Tuning.GROUND_MARKER_Y + 0.005)) < 0.002,
+		"grounded: player ring stays on the road mid-jump")
+	kart.reset_for_run()
+
+
+func _test_rival_rules() -> void:
+	_check(absf(Tuning.rival_speed_mult(2.0, 1.0) - 1.0) < 0.0001,
+		"rival: rubber band deadzone in a close duel")
+	_check(absf(Tuning.rival_speed_mult(-40.0, 1.0) + Tuning.rival_speed_mult(40.0, 1.0) - 2.0) < 0.0001,
+		"rival: rubber band is symmetric ahead/behind")
+	_check(Tuning.rival_speed_mult(-500.0, 1.0) < Tuning.rival_speed_mult(-10.0, 1.0),
+		"rival: far ahead is slower than close ahead")
+	_check(Tuning.rival_speed_mult(500.0, 1.0) > Tuning.rival_speed_mult(10.0, 1.0),
+		"rival: far behind is faster than close behind")
+	_check(absf(Tuning.rival_speed_mult(500.0, 9.0) - Tuning.RIVAL_RUBBER_MAX) < 0.0001
+		and absf(Tuning.rival_speed_mult(-500.0, 0.1) - Tuning.RIVAL_RUBBER_MIN) < 0.0001,
+		"rival: rubber band hard clamps hold")
+	_check(Tuning.RIVAL_RUBBER_MIN >= 0.9 and Tuning.RIVAL_RUBBER_MAX <= 1.12,
+		"rival: overtakes stay fair (clamps within 0.9..1.12)")
+
+	var host := Node3D.new()
+	add_child(host)
+	var r := Rival.new()
+	host.add_child(r)
+	r.setup(0)
+	r.spawn(-30.0)
+	_check(r.get_node_or_null("LaneTelegraph") != null and r.get_node_or_null("LaneCue") != null,
+		"rival: telegraph indicator + lane cue built")
+	_check(r.get_node_or_null("GroundFx") != null and r.get_node_or_null("GroundFx/Ring") != null,
+		"rival: grounded shadow + ring built")
+	r.lane = 1
+	r.target_x = Tuning.lane_pos(1)
+	r.position.x = r.target_x
+	r.lane_timer = 999.0
+	r.pending_dir = 1
+	r.lane_telegraph_time = Tuning.RIVAL_TELEGRAPH_TIME
+	r._warn_phase = 0.0
+	r._update_telegraph(0.0)
+	_check(r.is_telegraphing() and r._indicator.visible,
+		"rival: lane shift telegraphs before moving")
+	_check(absf(r._lane_cue.position.x - Tuning.LANE_X) < 0.001,
+		"rival: ground cue marks the target lane")
+	var saw_cue := false
+	for i in 40:
+		r.tick(0.02, _main.player, 0.0, false)
+		if r._lane_cue.visible:
+			saw_cue = true
+		if not r.is_telegraphing():
+			break
+	_check(saw_cue, "rival: lane cue blinks during the telegraph window")
+	_check(r.lane == 2 and absf(r.target_x - Tuning.lane_pos(2)) < 0.001,
+		"rival: lane changes only after the telegraph")
+	_check(not r._indicator.visible and not r._lane_cue.visible,
+		"rival: telegraph clears after the shift")
+	var rival_ring := r._ground_fx.get_node("Ring") as Node3D
+	var rival_ring_y := r.position.y + r._ground_fx.position.y + rival_ring.position.y
+	_check(absf(rival_ring_y - (Tuning.GROUND_MARKER_Y + 0.005)) < 0.002,
+		"rival: ground ring stays on the road while bobbing")
+	host.queue_free()
+
+
+func _test_hud_layout() -> void:
+	var hud: HUDScreen = _main.hud
+	var cd: CountdownOverlay = _main.countdown
+	_check(hud.visible and cd.visible, "hud + countdown visible during countdown")
+	var pill := cd.pill_rect()
+	var score_rect := hud._score.get_global_rect()
+	var mult_rect := hud._mult.get_global_rect()
+	_check(pill.size.x > Tuning.COUNTDOWN_PILL_WIDTH * 0.8
+		and pill.size.y > Tuning.COUNTDOWN_PILL_HEIGHT * 0.8,
+		"countdown pill laid out at its designed size")
+	_check(pill.position.y >= Tuning.HUD_TOP_SAFE - 0.5,
+		"countdown pill starts below the top HUD safe zone")
+	_check(not pill.intersects(score_rect) and not pill.intersects(mult_rect),
+		"countdown pill never overlaps the score / multiplier")
+	_check(cd.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and cd._pill.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and cd._label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"countdown ignores the mouse / touch")
+	_check(cd.pill_rect().encloses(cd._label.get_global_rect().grow(-1.0)),
+		"countdown number sits inside the dark pill")
+
+	hud.show_callout("EMP SHOCKWAVE")
+	await get_tree().process_frame
+	var callout := hud._callout.get_global_rect()
+	_check(hud._callout.visible and hud.has_callout(), "callout banner shows callouts")
+	_check(not callout.intersects(score_rect.grow(4.0))
+		and not callout.intersects(mult_rect.grow(4.0)),
+		"callout banner never overlaps the score / multiplier")
+	_check(not callout.intersects(hud._coins.get_global_rect().grow(4.0))
+		and not callout.intersects(hud._power_panel.get_global_rect().grow(4.0)),
+		"callout banner never overlaps coins / power badge")
+	_check(not callout.intersects(hud._nitro_bg.get_global_rect().grow(4.0))
+		and not callout.intersects(_main.toasts._label.get_global_rect().grow(4.0)),
+		"callout banner never overlaps nitro / toast ticker")
+	_check(callout.position.y > pill.end.y, "callout banner sits below the countdown pill")
+	_check(hud._callout.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and hud._callout_label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"callout banner ignores the mouse / touch")
+	hud.clear_callouts()
+	_check(not hud.has_callout() and not hud._callout.visible,
+		"clear_callouts hides the banner at once")
+	hud.show_callout(Tuning.HUD_TUTORIAL_HINT, Tuning.HUD_TUTORIAL_TIME)
+	_check(hud.has_callout() and hud.callout_text() == Tuning.HUD_TUTORIAL_HINT,
+		"tutorial hint routes through the callout banner")
+	hud.clear_callouts()
+
+
+func _test_camera_juice() -> void:
+	var cam: CameraRig = _main.cam
+	_check(absf(Tuning.mult_norm(1.0)) < 0.0001
+		and absf(Tuning.mult_norm(Tuning.MULT_MAX) - 1.0) < 0.0001,
+		"camera: multiplier norm spans 1.0x .. MULT_MAX")
+	_check(Tuning.camera_bank_limit(3.8) > Tuning.camera_bank_limit(1.0),
+		"camera: bank limit grows with the multiplier")
+	GameState.boost_timer = 0.0
+	cam.reset_follow()
+	var low_min := INF
+	var low_max := -INF
+	for i in 48:
+		cam.tick(0.05, 0.0, 1.0)
+		low_min = minf(low_min, cam.fov)
+		low_max = maxf(low_max, cam.fov)
+	cam.reset_follow()
+	var high_min := INF
+	var high_max := -INF
+	for i in 48:
+		cam.tick(0.05, 0.0, 3.8)
+		high_min = minf(high_min, cam.fov)
+		high_max = maxf(high_max, cam.fov)
+	_check(high_max > low_max + 0.5, "camera: FOV opens as the multiplier climbs to 3.8x")
+	_check(high_max - high_min > 0.15, "camera: FOV breathes with the multiplier")
+	cam.reset_follow()
+
+
+func _test_record_run_roundtrip() -> void:
+	SaveManager.reset_all()
+	var summary := SaveManager.record_run(4321, 987.5, 37, 6, 4, 61.0)
+	_check(bool(summary["is_best"]) and int(summary["best"]) == 4321,
+		"record_run: first run is a new best")
+	_check(int(summary["coins_earned"]) == 37 and int(summary["total_coins"]) == 37,
+		"record_run: coins banked in summary")
+	_check(int(summary["near_misses"]) == 6 and int(summary["best_near_misses"]) == 6,
+		"record_run: near misses banked in summary")
+	var info := SaveManager.next_unlock()
+	var expected_id := ""
+	var expected_price := 0
+	for id in Catalog.items:
+		if SaveManager.is_unlocked(String(id)):
+			continue
+		var u: Dictionary = Catalog.items[id]["unlock"]
+		if String(u["type"]) != "coins":
+			continue
+		if expected_id == "" or int(u["price"]) < expected_price:
+			expected_id = String(id)
+			expected_price = int(u["price"])
+	_check(not info.is_empty() and String(info["id"]) == expected_id,
+		"next_unlock: picks the cheapest locked coins item")
+	_check(int(info["gap"]) == maxi(0, expected_price - 37) and int(info["price"]) == expected_price,
+		"next_unlock: coin gap = price - coins")
+	var s2 := SaveManager.record_run(1000, 200.0, 2, 1, 0, 10.0)
+	_check(not bool(s2["is_best"]) and int(s2["best"]) == 4321,
+		"record_run: lower score keeps the best")
+	_check(int(SaveManager.data["profile"]["best_coin_run"]) == 37
+		and absf(SaveManager.best_distance() - 987.5) < 0.01,
+		"record_run: best coin run + best distance kept")
+	# force-close simulation: reload from disk, nothing held in memory
+	SaveManager.load_save()
+	_check(SaveManager.best_score() == 4321 and absf(SaveManager.best_distance() - 987.5) < 0.01,
+		"force-close: best score + distance reload")
+	_check(SaveManager.coins() == 39 and int(SaveManager.stats()["near_misses"]) == 7
+		and int(SaveManager.data["profile"]["best_near_miss_run"]) == 6,
+		"force-close: coins + near misses reload")
+	_check(int(SaveManager.next_unlock().get("gap", -1)) == maxi(0, expected_price - 39),
+		"next_unlock: recomputed from reloaded coins")
 	SaveManager.reset_all()
 
 
