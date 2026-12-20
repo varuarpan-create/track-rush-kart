@@ -45,6 +45,7 @@ func _ready() -> void:
 	if _ads:
 		_ads.banner_inset_changed.connect(_on_banner_inset_changed)
 		_on_banner_inset_changed(_ads.banner_inset)
+	GameState.state_changed.connect(_on_game_state_changed)
 	if "--autotest" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/tools/HeadlessTest.gd").new())
 
@@ -279,6 +280,15 @@ func _apply_settings() -> void:
 func _on_banner_inset_changed(inset: float) -> void:
 	if ui != null:
 		ui.offset_bottom = -roundf(inset)
+
+func _on_game_state_changed(_prev: int, now: int) -> void:
+	var _ads := get_node_or_null("/root/UnityAds") as UnityAdsManager
+	if not _ads:
+		return
+	if now in [GameState.State.MENU, GameState.State.SUMMARY, GameState.State.LOCKER, GameState.State.SETTINGS]:
+		_ads.show_banner()
+	else:
+		_ads.hide_banner()
 
 
 # ------------------------------------------------------------------- main loop
