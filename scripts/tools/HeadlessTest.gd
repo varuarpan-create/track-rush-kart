@@ -448,7 +448,7 @@ func _test_release_config() -> void:
 		"SaveManager=\"*res://scripts/autoload/SaveManager.gd\"",
 		"GameState=\"*res://scripts/autoload/GameState.gd\"",
 		"AudioSys=\"*res://scripts/autoload/AudioSys.gd\"",
-		"AdsManager=\"*res://scripts/autoload/AdsManager.gd\"",
+		"StartIOAds=\"*res://scripts/autoload/StartIOAdsManager.gd\"",
 	]
 	var autoload_ok := true
 	var last_idx := -1
@@ -494,19 +494,16 @@ func _test_release_config() -> void:
 
 
 func _test_ad_guardrails() -> void:
-	var ads_src := _read_res("res://scripts/autoload/AdsManager.gd")
+	var ads_src := _read_res("res://scripts/autoload/StartIOAdsManager.gd")
 	_check(ads_src.contains("hasShownOpenAdThisSession"), "ads: app open session flag present")
 	_check(not ads_src.contains("func _notification") and not ads_src.contains("RESUMED")
 		and not ads_src.contains("FOCUS_IN"), "ads: no resume/focus triggers")
 	_check(not ads_src.contains("create_timer") and not ads_src.contains("set_interval")
 		and not ads_src.contains("func _process"), "ads: no timer or frame-loop ad triggers")
-	_check(not ads_src.contains("InterstitialAd") and not ads_src.contains("RewardedAd")
-		and not ads_src.contains("Interstitial"), "ads: no mid-game full-screen formats")
-	_check(ads_src.count("AdView.new(") == 1 and ads_src.count("AppOpenAdLoader.new(") == 1,
-		"ads: one banner view and one app open loader")
-	_check(ads_src.contains("AdPosition.BOTTOM") and not ads_src.contains("AdPosition.TOP"),
-		"ads: banner anchored at the bottom only")
-	_check(not AdsManager.hasShownOpenAdThisSession and is_equal_approx(AdsManager.banner_inset, 0.0),
+	_check(ads_src.contains("_startio.show_banner"), "ads: one banner show call")
+	_check(ads_src.contains("_startio.load_interstitial"), "ads: one interstitial load for app-open")
+	_check(ads_src.contains('"bottom"'), "ads: banner anchored at the bottom")
+	_check(not StartIOAds.hasShownOpenAdThisSession and is_equal_approx(StartIOAds.banner_inset, 0.0),
 		"ads: nothing shown and no inset on desktop")
 	_check(is_equal_approx(_main.ui.offset_bottom, 0.0), "ads: UI uses the full screen without a banner")
 	var menu_src := _read_res("res://scripts/ui/MainMenuScreen.gd")

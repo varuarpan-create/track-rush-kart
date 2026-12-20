@@ -8,6 +8,10 @@
 
 config_version=5
 
+[admob]
+
+general/android/app_id="ca-app-pub-7363700339147483~9173573893"
+
 [application]
 
 config/name="Track Rush Kart"
@@ -25,7 +29,7 @@ Catalog="*res://scripts/autoload/Catalog.gd"
 SaveManager="*res://scripts/autoload/SaveManager.gd"
 GameState="*res://scripts/autoload/GameState.gd"
 AudioSys="*res://scripts/autoload/AudioSys.gd"
-AdsManager="*res://scripts/autoload/AdsManager.gd"
+StartIOAds="*res://scripts/autoload/StartIOAdsManager.gd"
 
 [display]
 
@@ -36,10 +40,6 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
-
-[admob]
-
-general/android/app_id="ca-app-pub-7363700339147483~9173573893"
 
 [editor_plugins]
 

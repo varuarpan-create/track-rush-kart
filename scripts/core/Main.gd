@@ -41,8 +41,8 @@ func _ready() -> void:
 	_wire()
 	GameState.set_state(GameState.State.MENU)
 	_apply_settings()
-	AdsManager.banner_inset_changed.connect(_on_banner_inset_changed)
-	_on_banner_inset_changed(AdsManager.banner_inset)
+	StartIOAds.banner_inset_changed.connect(_on_banner_inset_changed)
+	_on_banner_inset_changed(StartIOAds.banner_inset)
 	if "--autotest" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/tools/HeadlessTest.gd").new())
 
