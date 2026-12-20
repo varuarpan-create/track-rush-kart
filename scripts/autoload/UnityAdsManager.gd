@@ -14,7 +14,6 @@ var banner_position := "bottom"
 
 var unity: Node = null
 var _is_initialized := false
-var _banner_wanted := false
 
 func _ready() -> void:
 	if not Engine.has_singleton("MyClass"):
@@ -39,9 +38,6 @@ func _on_initialized(success: bool) -> void:
 
 func _on_banner_loaded(placement_id: String) -> void:
 	print("UnityAds: banner loaded placement=", placement_id)
-	if not _banner_wanted:
-		unity.hideBanner()
-		return
 	banner_inset = 60.0
 	banner_inset_changed.emit(banner_inset)
 	unity.showBanner()
@@ -51,13 +47,11 @@ func _on_banner_failed(message: String) -> void:
 	push_warning("Unity banner failed: " + message)
 
 func show_banner() -> void:
-	_banner_wanted = true
 	if unity and _is_initialized:
 		print("UnityAds: loading banner placement=", BANNER_PLACEMENT)
 		unity.loadBanner(BANNER_PLACEMENT)
 
 func hide_banner() -> void:
-	_banner_wanted = false
 	if unity:
 		unity.hideBanner()
 	banner_inset = 0.0
