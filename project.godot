@@ -1,0 +1,55 @@
+; Track Rush Kart - 100% offline 3D endless kart runner.
+; Godot 4.3 project. No network calls, no external assets: every mesh, material,
+; sound and music loop is generated at runtime from code.
+config_version=5
+
+[application]
+
+config/name="Track Rush Kart"
+config/description="Offline endless 3D kart runner. High score + coins, no levels."
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+boot_splash/bg_color=Color(0.035, 0.04, 0.065, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[autoload]
+
+Catalog="*res://scripts/autoload/Catalog.gd"
+SaveManager="*res://scripts/autoload/SaveManager.gd"
+GameState="*res://scripts/autoload/GameState.gd"
+AudioSys="*res://scripts/autoload/AudioSys.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/handheld/orientation=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/default_gravity=34.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+environment/defaults/default_clear_color=Color(0.03, 0.035, 0.06, 1)
