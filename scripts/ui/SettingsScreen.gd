@@ -78,7 +78,7 @@ func _build() -> void:
 	v.add_child(UI.spacer(26))
 
 	var about := UI.label(
-		"TRACK RUSH KART\n100% offline. All meshes and synth audio are generated at\n"
+		"TRACK RUSH KART\nOffline play with ads. All meshes and synth audio are generated at\n"
 		+ "runtime, saves live only on this device. No accounts, no telemetry.",
 		19, Tuning.COL_TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

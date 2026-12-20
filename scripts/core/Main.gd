@@ -41,6 +41,8 @@ func _ready() -> void:
 	_wire()
 	GameState.set_state(GameState.State.MENU)
 	_apply_settings()
+	AdsManager.banner_inset_changed.connect(_on_banner_inset_changed)
+	_on_banner_inset_changed(AdsManager.banner_inset)
 	if "--autotest" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/tools/HeadlessTest.gd").new())
 
@@ -269,6 +271,12 @@ func _wire() -> void:
 func _apply_settings() -> void:
 	AudioSys.apply_settings()
 	track.set_shadows(bool(SaveManager.setting("shadows", true)))
+
+
+## Keep the whole UI above the native bottom banner so nothing overlaps it.
+func _on_banner_inset_changed(inset: float) -> void:
+	if ui != null:
+		ui.offset_bottom = -roundf(inset)
 
 
 # ------------------------------------------------------------------- main loop

@@ -3,13 +3,8 @@
 *.translation
 export.cfg
 export_presets.cfg
-/build/
+build/
 *.apk
 *.aab
 *.pck
 *.zip
-
-# Android gradle build output
-android/build/build/
-android/build/.gradle/
-*.idsig

@@ -136,7 +136,7 @@ func _build() -> void:
 	_content.add_child(rowb)
 
 	_content.add_child(UI.spacer(10))
-	_content.add_child(UI.label("100% OFFLINE  ·  NO ADS  ·  NO STORE", 15, Tuning.COL_TEXT_DIM,
+	_content.add_child(UI.label("OFFLINE PLAY  ·  FREE WITH ADS  ·  NO STORE", 15, Tuning.COL_TEXT_DIM,
 		HORIZONTAL_ALIGNMENT_CENTER))
 
 

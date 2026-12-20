@@ -60,6 +60,7 @@ func _drive() -> void:
 
 	# ------------------------------------------------- v1.1.0 guardrails (static)
 	_test_release_config()
+	_test_ad_guardrails()
 	_test_menu_contrast()
 	_test_fog_and_readability()
 	_test_rival_rules()
@@ -490,6 +491,32 @@ func _test_release_config() -> void:
 	_check(preset.contains("gradle_build/use_gradle_build=true")
 		and preset.contains("gradle_build/gradle_build_dir=\"res://android/build\"")
 		and preset.contains("apk_expansion/enable=false"), "release: gradle build for AdMob, no expansion")
+
+
+func _test_ad_guardrails() -> void:
+	var ads_src := _read_res("res://scripts/autoload/AdsManager.gd")
+	_check(ads_src.contains("hasShownOpenAdThisSession"), "ads: app open session flag present")
+	_check(not ads_src.contains("func _notification") and not ads_src.contains("RESUMED")
+		and not ads_src.contains("FOCUS_IN"), "ads: no resume/focus triggers")
+	_check(not ads_src.contains("create_timer") and not ads_src.contains("set_interval")
+		and not ads_src.contains("func _process"), "ads: no timer or frame-loop ad triggers")
+	_check(not ads_src.contains("InterstitialAd") and not ads_src.contains("RewardedAd")
+		and not ads_src.contains("Interstitial"), "ads: no mid-game full-screen formats")
+	_check(ads_src.count("AdView.new(") == 1 and ads_src.count("AppOpenAdLoader.new(") == 1,
+		"ads: one banner view and one app open loader")
+	_check(ads_src.contains("AdPosition.BOTTOM") and not ads_src.contains("AdPosition.TOP"),
+		"ads: banner anchored at the bottom only")
+	_check(not AdsManager.hasShownOpenAdThisSession and is_equal_approx(AdsManager.banner_inset, 0.0),
+		"ads: nothing shown and no inset on desktop")
+	_check(is_equal_approx(_main.ui.offset_bottom, 0.0), "ads: UI uses the full screen without a banner")
+	var menu_src := _read_res("res://scripts/ui/MainMenuScreen.gd")
+	_check(not menu_src.contains("NO ADS") and not menu_src.contains("100% OFFLINE"),
+		"menu: footer no longer claims no ads")
+	# banner inset shrinks the UI so HUD and controls stay above the banner
+	_main._on_banner_inset_changed(140.0)
+	_check(is_equal_approx(_main.ui.offset_bottom, -140.0), "ads: banner inset moves the UI up")
+	_main._on_banner_inset_changed(0.0)
+	_check(is_equal_approx(_main.ui.offset_bottom, 0.0), "ads: no banner means full screen again")
 
 
 func _test_menu_contrast() -> void:

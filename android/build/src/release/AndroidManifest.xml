@@ -23,7 +23,7 @@
 
 	<meta-data
 		android:name="com.google.android.gms.ads.APPLICATION_ID"
-		android:value="ca-app-pub-7363700339147483~9173573893"/>
+		android:value="ca-app-pub-3940256099942544~3347511713"/>
 	
         <activity android:name="com.godot.game.GodotApp" tools:replace="android:screenOrientation,android:excludeFromRecents,android:resizeableActivity" tools:node="mergeOnlyAttributes" android:excludeFromRecents="false" android:screenOrientation="portrait" android:resizeableActivity="true">
             <intent-filter>
