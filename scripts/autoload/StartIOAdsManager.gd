@@ -12,9 +12,9 @@ signal banner_inset_changed(inset: float)
 
 # Start.io App ID. Replace with your own App ID from portal.start.io for real ads.
 # Demo App ID 205489527 is Start.io's public test id.
-const STARTIO_APP_ID := "205489527"
+const STARTIO_APP_ID := "211818350"
 # Test mode must be false in production or the app will not monetize.
-const STARTIO_TEST_MODE := true
+const STARTIO_TEST_MODE := false
 
 const BANNER_INSET := 90.0
 
