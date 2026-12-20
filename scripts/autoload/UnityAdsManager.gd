@@ -3,8 +3,8 @@ extends Node
 ## UnityAdsManager — wraps the Unity Ads Godot plugin.
 ## Banner at bottom edge, app-open ad once per session. No mid-game/retry/pause/timer ads.
 
-const UNITY_GAME_ID := "1234567"   # replace with your Unity Ads Game ID
-const TEST_MODE := true
+const UNITY_GAME_ID := "800545059"
+const TEST_MODE := false
 const INTERSTITIAL_PLACEMENT := "video"
 const BANNER_PLACEMENT := "banner"
 
