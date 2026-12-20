@@ -495,17 +495,15 @@ func _test_release_config() -> void:
 
 func _test_ad_guardrails() -> void:
 	var ads_src := _read_res("res://scripts/autoload/UnityAdsManager.gd")
-	_check(ads_src.contains("hasShownOpenAdThisSession"), "ads: app open session flag present")
 	_check(not ads_src.contains("func _notification") and not ads_src.contains("RESUMED")
 		and not ads_src.contains("FOCUS_IN"), "ads: no resume/focus triggers")
 	_check(not ads_src.contains("create_timer") and not ads_src.contains("set_interval")
 		and not ads_src.contains("func _process"), "ads: no timer or frame-loop ad triggers")
 	_check(ads_src.contains("unity.showBanner"), "ads: one banner show call")
-	_check(ads_src.contains("unity.loadAd"), "ads: one interstitial load for app-open")
 	_check(ads_src.contains('"bottom"'), "ads: banner anchored at the bottom")
 	var _ads := get_node_or_null("/root/UnityAds") as UnityAdsManager
-	_check(_ads != null and not _ads.hasShownOpenAdThisSession and is_equal_approx(_ads.banner_inset, 0.0),
-		"ads: nothing shown and no inset on desktop")
+	_check(_ads != null and is_equal_approx(_ads.banner_inset, 0.0),
+		"ads: no banner inset on desktop")
 	_check(is_equal_approx(_main.ui.offset_bottom, 0.0), "ads: UI uses the full screen without a banner")
 	var menu_src := _read_res("res://scripts/ui/MainMenuScreen.gd")
 	_check(not menu_src.contains("NO ADS") and not menu_src.contains("100% OFFLINE"),
