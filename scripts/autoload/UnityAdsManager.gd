@@ -22,7 +22,6 @@ func _ready() -> void:
 		push_warning("Unity Ads plugin not found (MyClass).")
 		return
 	unity = preload("res://addons/UnityFolder/UnityAds.gd").new()
-	add_child(unity)
 	unity.game_id = UNITY_GAME_ID
 	unity.test_mode = TEST_MODE
 	unity.interstitial_id = INTERSTITIAL_PLACEMENT
@@ -32,7 +31,7 @@ func _ready() -> void:
 	unity.ad_failed.connect(_on_ad_failed)
 	unity.banner_loaded.connect(_on_banner_loaded)
 	unity.banner_failed.connect(_on_banner_failed)
-	unity.initialize(UNITY_GAME_ID, TEST_MODE)
+	add_child(unity)
 
 func _on_initialized(success: bool) -> void:
 	if not success:
@@ -41,6 +40,8 @@ func _on_initialized(success: bool) -> void:
 	if not hasShownOpenAdThisSession:
 		hasShownOpenAdThisSession = true
 		unity.loadAd(INTERSTITIAL_PLACEMENT)
+	# Load the bottom banner.
+	show_banner()
 
 func _on_ad_loaded(placement_id: String) -> void:
 	if placement_id == INTERSTITIAL_PLACEMENT and not _interstitial_ready:

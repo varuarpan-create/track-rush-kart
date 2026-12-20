@@ -53,17 +53,24 @@ func _on_banner_failed(message):
 	emit_signal("banner_failed", message)
 
 # --- API methods ---
-func load_ad():
-	if unity_plugin: unity_plugin.loadAd(interstitial_id)
+func load_ad(placement_id: String = ""):
+	var pid := placement_id if placement_id != "" else interstitial_id
+	if unity_plugin: unity_plugin.loadAd(pid)
 
-func show_ad():
-	if unity_plugin: unity_plugin.showAd(interstitial_id)
+func show_ad(placement_id: String = ""):
+	var pid := placement_id if placement_id != "" else interstitial_id
+	if unity_plugin: unity_plugin.showAd(pid)
 
-func load_banner():
-	if unity_plugin: unity_plugin.loadBanner(banner_id)
+func load_banner(placement_id: String = ""):
+	var pid := placement_id if placement_id != "" else banner_id
+	if unity_plugin: unity_plugin.loadBanner(pid)
 
 func show_banner():
 	if unity_plugin: unity_plugin.showBanner()
 
 func hide_banner():
 	if unity_plugin: unity_plugin.hideBanner()
+
+func initialize(_game_id: String, _test_mode: bool) -> void:
+	# Initialization is handled in _ready; kept for API compatibility.
+	pass
