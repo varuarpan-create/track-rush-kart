@@ -429,8 +429,8 @@ func _read_res(path: String) -> String:
 func _test_release_config() -> void:
 	var project := _read_res("res://project.godot")
 	_check(not project.is_empty(), "release: project.godot readable")
-	_check(Tuning.VERSION == "1.1.0", "release: Tuning.VERSION is 1.1.0")
-	_check(project.contains("config/version=\"1.1.0\""), "release: project.godot version matches Tuning")
+	_check(Tuning.VERSION == "1.2.0", "release: Tuning.VERSION is 1.2.0")
+	_check(project.contains("config/version=\"1.2.0\""), "release: project.godot version matches Tuning")
 	_check(project.contains("run/main_scene=\"res://Main.tscn\""), "release: main scene is res://Main.tscn")
 	_check(project.contains("window/size/viewport_width=720")
 		and project.contains("window/size/viewport_height=1280"), "release: design resolution 720x1280")
@@ -447,6 +447,7 @@ func _test_release_config() -> void:
 		"SaveManager=\"*res://scripts/autoload/SaveManager.gd\"",
 		"GameState=\"*res://scripts/autoload/GameState.gd\"",
 		"AudioSys=\"*res://scripts/autoload/AudioSys.gd\"",
+		"AdsManager=\"*res://scripts/autoload/AdsManager.gd\"",
 	]
 	var autoload_ok := true
 	var last_idx := -1
@@ -473,8 +474,8 @@ func _test_release_config() -> void:
 	_check(not preset.is_empty(), "release: export_presets.cfg readable")
 	_check(preset.contains("name=\"Android\"") and preset.contains("platform=\"Android\"")
 		and preset.contains("runnable=true"), "release: Android preset is runnable")
-	_check(preset.contains("version/name=\"1.1.0\"") and preset.contains("version/code=2"),
-		"release: APK version 1.1.0 (code 2)")
+	_check(preset.contains("version/name=\"1.2.0\"") and preset.contains("version/code=3"),
+		"release: APK version 1.2.0 (code 3)")
 	_check(preset.contains("package/unique_name=\"com.trackrush.kart\"")
 		and preset.contains("package/signed=true"), "release: package id + signing flag")
 	_check(preset.contains("export_path=\"build/track-rush-kart.apk\""), "release: APK output path")
@@ -483,10 +484,12 @@ func _test_release_config() -> void:
 		and preset.contains("architectures/x86=false")
 		and preset.contains("architectures/x86_64=false"), "release: arm64 + armv7 only")
 	_check(preset.contains("permissions/vibrate=true")
-		and preset.contains("permissions/custom_permissions=PackedStringArray()")
-		and not preset.to_lower().contains("internet"), "release: VIBRATE only, no network permission")
-	_check(preset.contains("gradle_build/use_gradle_build=false")
-		and preset.contains("apk_expansion/enable=false"), "release: plain APK, no expansion or gradle surprises")
+		and preset.contains("permissions/internet=true")
+		and preset.contains("permissions/custom_permissions=PackedStringArray()"),
+		"release: VIBRATE + INTERNET only (AdMob)")
+	_check(preset.contains("gradle_build/use_gradle_build=true")
+		and preset.contains("gradle_build/gradle_build_dir=\"res://android/build\"")
+		and preset.contains("apk_expansion/enable=false"), "release: gradle build for AdMob, no expansion")
 
 
 func _test_menu_contrast() -> void:

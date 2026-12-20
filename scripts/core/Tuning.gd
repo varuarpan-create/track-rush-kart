@@ -5,7 +5,7 @@ extends RefCounted
 ## TrackManager.gd only consumes them. HUD safe zones and callout timings, fog and
 ## atmosphere settings, camera feel and rival rubber-band clamps are all centralized here.
 
-const VERSION := "1.1.0"
+const VERSION := "1.2.0"
 
 # --------------------------------------------------------------------------- world
 const LANE_COUNT := 3
